@@ -1,0 +1,33 @@
+{
+  "source_lines": 500,
+  "source_invoices": 45,
+  "eligible_invoices": 41,
+  "excluded_invoices": 4,
+  "clean_control": {
+    "bank_records": 41,
+    "ledger_records": 41,
+    "matches": 41,
+    "exceptions": 0,
+    "input_sha256": "f71d904cf04ed6ac481274ec4a2f2326bc692c2ce719919216ee8a1c415042f8",
+    "matched_minor_by_currency": {
+      "GBP": 1683599
+    }
+  },
+  "simulated_fault_control": {
+    "bank_records": 41,
+    "ledger_records": 41,
+    "matches": 38,
+    "exceptions": 6,
+    "input_sha256": "efde01e393d5f91823bffb783f7023594634e6638e79ea81e1e42f032aa8e8e4",
+    "matched_minor_by_currency": {
+      "GBP": 1639594
+    }
+  },
+  "simulated_exception_reasons": {
+    "duplicate_reference": 2,
+    "amount_or_currency_mismatch": 2,
+    "missing_eligible_counterpart": 2
+  },
+  "source_sha256": "41ce25317a0dc85970ebc94c029ab4434a92e7dd6c77494afdf0b604b332918d",
+  "scope": "Public retail invoice amounts; both comparison and fault injection simulated; no actual bank-side statement."
+}
