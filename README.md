@@ -1,6 +1,15 @@
 # Payment Reconciliation Engine
 
-A financial operations reference implementation for reconciling settled bank receipts against an internal ledger. The demo uses **entirely synthetic data**. It does not connect to a bank or accept production credentials.
+## Public-data / public-reference case study (23 December 2026)
+
+The study groups public retail lines into invoice totals, excludes cancelled/nonpositive invoices and the potentially incomplete final invoice (41 of 45 invoice IDs eligible). A simulated counterpart matches all 41 in the clean control; injecting a £1 discrepancy, one omission and one duplicate on that counterpart yields 38 matches and 6 record-level exceptions. The counterpart and injected faults are fictional; no independent bank statement, real settlement reconciliation or measured production accuracy is claimed.
+
+Reproduce: `python public_study.py`; verify: `python -m unittest discover -v`. Inspect the [published result](public_results.json) and [runner](public_study.py). 
+**Public data attribution:** Daqing Chen (2015), [Online Retail, UCI Machine Learning Repository](https://doi.org/10.24432/C5BW33), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Adapted from the first 500 rows as provided by the [public CSV mirror (pinned blob commit available via its history)](https://github.com/rkharwar-nv/dataset_analysis/blob/main/samples/uci-online-retail-sample.csv), blob SHA `de8181d2977a9ab3b0dc1c48352abb9db4a95075`. Source invoice/customer identifiers replaced with sequential aliases; descriptions and stock codes removed; country names converted to alpha-2 codes; 1 December 2010 UK-local timestamps assumed GMT; quantity and unit price retained. This is a sample obtained via a mirror, not independently compared row-by-row with the original XLSX. The adapted `public_retail.csv` checksum is recorded in the result. No employer, university or confidential records are included. The source-data license applies to the adapted CSV, separately from any code license.
+
+
+
+A financial operations reference implementation for reconciling settled bank receipts against an internal ledger. The original demo uses synthetic data; a separate public-data test uses genuine retail invoice totals with a simulated counterpart. It does not connect to a bank or accept production credentials.
 
 ## Business problem
 Payment operations teams need a reproducible way to determine which receipts can be reconciled automatically and which require human review. A wrong auto-match can be worse than an unresolved item.
