@@ -1,5 +1,9 @@
 # Payment Reconciliation Engine
 
+## Technical review (24 December 2026)
+
+Added exact-date control, input bounds, per-currency amount controls and a reference-only comparator against known injected faults. **11 local tests passed.** Read the [technical review](docs/technical_review.md) for verified results, failure cases, reproduction steps and limitations.
+
 ## Public-data / public-reference case study (23 December 2026)
 
 The study groups public retail lines into invoice totals, excludes cancelled/nonpositive invoices and the potentially incomplete final invoice (41 of 45 invoice IDs eligible). A simulated counterpart matches all 41 in the clean control; injecting a £1 discrepancy, one omission and one duplicate on that counterpart yields 38 matches and 6 record-level exceptions. The counterpart and injected faults are fictional; no independent bank statement, real settlement reconciliation or measured production accuracy is claimed.
@@ -15,8 +19,8 @@ A financial operations reference implementation for reconciling settled bank rec
 Payment operations teams need a reproducible way to determine which receipts can be reconciled automatically and which require human review. A wrong auto-match can be worse than an unresolved item.
 
 ## Approach
-- Validate unique IDs, dates, positive amounts and ISO-like three-letter currency codes.
-- Match exact reference + amount in minor currency units + currency.
+- Validate unique IDs, dates, positive amounts and supported two-decimal INR, USD, EUR and GBP currencies.
+- Match exact reference + amount in minor currency units + currency + date.
 - Hold duplicate references, missing identifiers and ambiguous records; never guess.
 - Match one-to-one only. Report unmatched bank and ledger items, including mismatched amounts.
 - Produce structured CSV and a JSON audit summary with a stable input checksum.
@@ -53,4 +57,4 @@ Payment operations, banking controls, financial automation, Python engineering a
 ## Reproducible demonstration result
 Demo result: 5 bank records + 4 ledger records → 1 exact match (₹5,250) and 7 record-level exceptions. Every record is accounted for.
 
-The three unit tests included in this repository passed locally.
+See the updated test count above.
