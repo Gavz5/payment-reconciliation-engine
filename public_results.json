@@ -11,6 +11,26 @@
     "input_sha256": "f71d904cf04ed6ac481274ec4a2f2326bc692c2ce719919216ee8a1c415042f8",
     "matched_minor_by_currency": {
       "GBP": 1683599
+    },
+    "normalized_amount_control": {
+      "bank": {
+        "valid_input_minor_by_currency": {
+          "GBP": 1683599
+        },
+        "unmatched_valid_minor_by_currency": {
+          "GBP": 0
+        },
+        "invalid_records_excluded_from_amount_totals": 0
+      },
+      "ledger": {
+        "valid_input_minor_by_currency": {
+          "GBP": 1683599
+        },
+        "unmatched_valid_minor_by_currency": {
+          "GBP": 0
+        },
+        "invalid_records_excluded_from_amount_totals": 0
+      }
     }
   },
   "simulated_fault_control": {
@@ -21,7 +41,43 @@
     "input_sha256": "efde01e393d5f91823bffb783f7023594634e6638e79ea81e1e42f032aa8e8e4",
     "matched_minor_by_currency": {
       "GBP": 1639594
+    },
+    "normalized_amount_control": {
+      "bank": {
+        "valid_input_minor_by_currency": {
+          "GBP": 1683599
+        },
+        "unmatched_valid_minor_by_currency": {
+          "GBP": 44005
+        },
+        "invalid_records_excluded_from_amount_totals": 0
+      },
+      "ledger": {
+        "valid_input_minor_by_currency": {
+          "GBP": 1709352
+        },
+        "unmatched_valid_minor_by_currency": {
+          "GBP": 69758
+        },
+        "invalid_records_excluded_from_amount_totals": 0
+      }
     }
+  },
+  "known_injected_fault_evaluation": {
+    "expected_fault_refs": [
+      "INV001",
+      "INV002",
+      "INV003"
+    ],
+    "expected_clean_count": 38,
+    "exact_match_correct": 38,
+    "exact_match_false": 0,
+    "exact_match_missed_clean": 0,
+    "reference_only_false_matches": [
+      "INV001"
+    ],
+    "reference_only_matches": 39,
+    "clean_case_exact_matches": 41
   },
   "simulated_exception_reasons": {
     "duplicate_reference": 2,
