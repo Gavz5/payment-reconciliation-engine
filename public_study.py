@@ -23,15 +23,26 @@ def run():
             continue
         base.append(dict(id=f"R-{invoice}", reference=invoice, currency="GBP", amount=str(total), date=group[0]["timestamp"][:10]))
     simulated = [dict(r, id=f"S-{r['reference']}") for r in base]
-    _, _, clean = reconcile(base, simulated)
+    clean_matches, _, clean = reconcile(base, simulated)
     # Known-in-advance faults, only on the simulated side.
     simulated[0]["amount"] = str(Decimal(simulated[0]["amount"])+Decimal("1.00"))
     simulated.pop(1)
     simulated.append(dict(simulated[1], id="S-DUPLICATE"))
-    _, exceptions, fault = reconcile(base, simulated)
+    matches, exceptions, fault = reconcile(base, simulated)
+    expected_fault_refs = {base[i]["reference"] for i in (0,1,2)}
+    expected_clean_refs = {r["reference"] for r in base} - expected_fault_refs
+    actual_matches = {r["reference"] for r in matches}
+    # Unsafe reference-only baseline auto-matches any reference present exactly once on both sides.
+    counts = Counter(r["reference"] for r in simulated)
+    reference_only = {r["reference"] for r in base if counts[r["reference"]] == 1}
+    outcomes = dict(expected_fault_refs=sorted(expected_fault_refs),
+        expected_clean_count=len(expected_clean_refs), exact_match_correct=len(actual_matches & expected_clean_refs),
+        exact_match_false=len(actual_matches - expected_clean_refs), exact_match_missed_clean=len(expected_clean_refs - actual_matches),
+        reference_only_false_matches=sorted(reference_only - expected_clean_refs),
+        reference_only_matches=len(reference_only), clean_case_exact_matches=len(clean_matches))
     return dict(source_lines=len(lines), source_invoices=len(by_invoice), eligible_invoices=len(base),
                 excluded_invoices=len(by_invoice)-len(base), clean_control=clean,
-                simulated_fault_control=fault, simulated_exception_reasons=dict(Counter(e["reason"] for e in exceptions)),
+                simulated_fault_control=fault, known_injected_fault_evaluation=outcomes, simulated_exception_reasons=dict(Counter(e["reason"] for e in exceptions)),
                 source_sha256=hashlib.sha256(SOURCE.read_bytes()).hexdigest(),
                 scope="Public retail invoice amounts; both comparison and fault injection simulated; no actual bank-side statement.")
 
