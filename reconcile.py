@@ -3,25 +3,37 @@ import argparse
 import csv
 import hashlib
 import json
+import re
 from collections import Counter, defaultdict
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 FIELDS = ("id", "reference", "amount", "currency", "date")
+# This demonstration only supports these two-decimal currencies.
+CURRENCIES = {"INR", "USD", "EUR", "GBP"}
+
+def field(row, key):
+    value = row.get(key)
+    return "" if value is None else str(value).strip()
 
 
 def normalize(row):
-    item = {k: str(row.get(k, "")).strip() for k in FIELDS}
+    item = {k: field(row, k) for k in FIELDS}
     item["currency"] = item["currency"].upper()
     if not item["id"] or not item["reference"]:
         raise ValueError("missing_id_or_reference")
-    if len(item["currency"]) != 3 or not item["currency"].isalpha():
+    if item["currency"] not in CURRENCIES:
         raise ValueError("invalid_currency")
     try:
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", item["date"]):
+            raise ValueError
         date.fromisoformat(item["date"])
+    except ValueError:
+        raise ValueError("invalid_date") from None
+    try:
         money = Decimal(item["amount"])
-        if not money.is_finite() or money <= 0 or money != money.quantize(Decimal(".01")):
+        if not money.is_finite() or money <= 0 or money > Decimal("1000000000") or money != money.quantize(Decimal(".01")):
             raise ValueError("invalid_amount")
         item["minor"] = int(money * 100)
     except (InvalidOperation, OverflowError):
@@ -33,14 +45,22 @@ def reconcile(bank, ledger):
     exceptions = []
     matches = []
     eligible = {"bank": defaultdict(list), "ledger": defaultdict(list)}
+    normalized_totals = {"bank": Counter(), "ledger": Counter()}
+    invalid_rows = Counter()
     for side, rows in (("bank", bank), ("ledger", ledger)):
-        ids = Counter(str(r.get("id", "")).strip() for r in rows)
-        references = Counter(str(r.get("reference", "")).strip() for r in rows)
+        ids = Counter(field(r, "id") for r in rows)
+        references = Counter(field(r, "reference") for r in rows)
         for row in rows:
-            identifier = str(row.get("id", "")).strip()
-            reference = str(row.get("reference", "")).strip()
+            identifier = field(row, "id")
+            reference = field(row, "reference")
             try:
                 item = normalize(row)
+            except ValueError as exc:
+                invalid_rows[side] += 1
+                exceptions.append(dict(side=side, id=identifier, reference=reference, reason=str(exc)))
+                continue
+            normalized_totals[side][item["currency"]] += item["minor"]
+            try:
                 if ids[identifier] > 1:
                     raise ValueError("duplicate_id")
                 if references[reference] > 1:
@@ -52,11 +72,11 @@ def reconcile(bank, ledger):
         left, right = eligible["bank"][ref], eligible["ledger"][ref]
         if len(left) == len(right) == 1:
             a, b = left[0], right[0]
-            if (a["minor"], a["currency"]) == (b["minor"], b["currency"]):
+            if (a["minor"], a["currency"], a["date"]) == (b["minor"], b["currency"], b["date"]):
                 matches.append(dict(bank_id=a["id"], ledger_id=b["id"], reference=ref,
                                     amount_minor=a["minor"], currency=a["currency"]))
                 continue
-            reason = "amount_or_currency_mismatch"
+            reason = "date_mismatch" if (a["minor"], a["currency"]) == (b["minor"], b["currency"]) else "amount_or_currency_mismatch"
         else:
             reason = "missing_eligible_counterpart"
         for side, rows in (("bank", left), ("ledger", right)):
@@ -69,16 +89,25 @@ def reconcile(bank, ledger):
     for row in matches:
         totals[row["currency"]] += row["amount_minor"]
     summary["matched_minor_by_currency"] = dict(totals)
-    assert 2 * len(matches) + len(exceptions) == len(bank) + len(ledger)
+    summary["normalized_amount_control"] = {side: {
+        "valid_input_minor_by_currency": dict(normalized_totals[side]),
+        "unmatched_valid_minor_by_currency": {cur: amount-totals[cur] for cur, amount in normalized_totals[side].items()},
+        "invalid_records_excluded_from_amount_totals": invalid_rows[side]
+    } for side in ("bank", "ledger")}
+    if 2 * len(matches) + len(exceptions) != len(bank) + len(ledger):
+        raise RuntimeError("Record conservation failed")
     return matches, exceptions, summary
 
 
 def load(path):
     with open(path, newline="", encoding="utf-8") as f:
-        reader = csv.DictReader(f)
-        if not set(FIELDS).issubset(reader.fieldnames or []):
+        reader = csv.DictReader(f, strict=True)
+        if len(set(reader.fieldnames or [])) != len(reader.fieldnames or []) or not set(FIELDS).issubset(reader.fieldnames or []):
             raise ValueError("Missing columns: " + ", ".join(FIELDS))
-        return list(reader)
+        rows = list(reader)
+        if any(None in r or any(r[k] is None for k in FIELDS) for r in rows):
+            raise ValueError("Malformed CSV row")
+        return rows
 
 
 def write_csv(path, rows, fields):
